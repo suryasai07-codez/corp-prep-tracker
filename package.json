@@ -1,0 +1,21 @@
+{
+  "name": "corpprep-os",
+  "version": "1.0.0",
+  "description": "CorpPrep OS — 3rd-year CSE Corporate Survival & Learning Tracker",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "cse",
+    "interview-prep",
+    "tracker",
+    "express",
+    "productivity"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

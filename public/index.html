@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CorpPrep OS — 3rd-Year CSE Survival & Learning Tracker</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">CP</div>
+        <div class="brand-text">
+          <h1>CorpPrep OS</h1>
+          <p>3rd-Year CSE Corporate Survival &amp; Prep Tracker</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <!-- Daily Study Streak -->
+        <div
+          class="streak-pill"
+          id="streakBadge"
+          title="Daily study streak increments when you create or update a topic on consecutive days"
+          aria-live="polite"
+        >
+          <span class="streak-flame" aria-hidden="true">&#128293;</span>
+          <span class="streak-value" id="streakCount">0</span>
+          <span class="streak-label">Day Streak</span>
+        </div>
+
+        <!-- Built-in Pomodoro Focus Timer -->
+        <section class="pomodoro-widget" aria-label="Study Focus Timer">
+          <div class="pomodoro-modes" role="group" aria-label="Timer Mode">
+            <button
+              type="button"
+              class="mode-btn active"
+              id="focusModeBtn"
+              data-mode="focus"
+            >
+              Focus 25m
+            </button>
+            <button
+              type="button"
+              class="mode-btn"
+              id="breakModeBtn"
+              data-mode="break"
+            >
+              Break 5m
+            </button>
+          </div>
+          <div class="pomodoro-display" id="timerDisplay" aria-live="off">25:00</div>
+          <div class="pomodoro-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="timerStartBtn">
+              Start
+            </button>
+            <button type="button" class="btn btn-sm btn-ghost" id="timerPauseBtn" disabled>
+              Pause
+            </button>
+            <button type="button" class="btn btn-sm btn-ghost" id="timerResetBtn">
+              Reset
+            </button>
+          </div>
+        </section>
+
+        <!-- Backup Controls -->
+        <div class="backup-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="exportBtn">
+            Export Backup (.json)
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="importBtn">
+            Import Backup (.json)
+          </button>
+          <input
+            type="file"
+            id="importFileInput"
+            accept=".json,application/json"
+            class="sr-only"
+            aria-label="Import backup JSON file"
+          />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Analytics & Readiness Dashboard -->
+    <section class="dashboard-section" aria-labelledby="analyticsHeading">
+      <div class="section-header">
+        <h2 id="analyticsHeading">Readiness &amp; Analytics</h2>
+        <span class="section-subtitle" id="lastSyncedLabel">Synced with local database</span>
+      </div>
+
+      <div class="summary-grid">
+        <article class="stat-card stat-card--readiness">
+          <div class="stat-top">
+            <span class="stat-label">Overall Readiness</span>
+            <span class="stat-value stat-value--accent" id="readinessPercent">0%</span>
+          </div>
+          <div class="progress-track progress-track--lg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="readinessBarTrack">
+            <div class="progress-fill progress-fill--accent" id="readinessBarFill"></div>
+          </div>
+          <p class="stat-footnote" id="readinessRatio">0 of 0 topics completed</p>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Completed</span>
+          <span class="stat-value stat-value--emerald" id="completedCount">0</span>
+          <p class="stat-footnote">Interview-ready mastery</p>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">In Progress</span>
+          <span class="stat-value stat-value--amber" id="inProgressCount">0</span>
+          <p class="stat-footnote">Active study sprint</p>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Not Started</span>
+          <span class="stat-value stat-value--muted" id="notStartedCount">0</span>
+          <p class="stat-footnote">Queued in backlog</p>
+        </article>
+
+        <article class="stat-card stat-card--interactive" id="revisionSummaryCard" tabindex="0" role="button" aria-pressed="false" title="Click to toggle Revision Queue filter">
+          <span class="stat-label">Needs Revision</span>
+          <span class="stat-value stat-value--rose" id="revisionCount">0</span>
+          <p class="stat-footnote">Click to filter revision queue</p>
+        </article>
+      </div>
+
+      <!-- 5-Pillar Breakdown -->
+      <div class="pillars-panel">
+        <div class="pillars-header">
+          <h3>5 Corporate Survival Pillars</h3>
+          <span class="pillars-hint">Click any pillar card to filter topics</span>
+        </div>
+        <div class="pillars-grid" id="pillarsGrid"></div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Topic Form + Topic List -->
+    <section class="workspace-grid" aria-label="Topic Management Workspace">
+      <!-- Add / Edit Form -->
+      <aside class="form-panel" id="formPanel">
+        <div class="panel-header">
+          <h2 id="formHeading">Add New Topic</h2>
+          <button type="button" class="btn btn-ghost btn-xs hidden" id="cancelEditBtn">
+            Cancel Edit
+          </button>
+        </div>
+
+        <form id="topicForm" novalidate>
+          <input type="hidden" id="editingTaskId" value="" />
+
+          <div class="form-group">
+            <label for="titleInput">Topic Title <span class="required">*</span></label>
+            <input
+              type="text"
+              id="titleInput"
+              name="title"
+              maxlength="140"
+              placeholder="e.g., Binary Search on Answer Space"
+              required
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="pillarInput">Pillar <span class="required">*</span></label>
+              <select id="pillarInput" name="pillar" required>
+                <option value="DSA">DSA</option>
+                <option value="Core CS">Core CS</option>
+                <option value="Full-Stack & DevOps">Full-Stack &amp; DevOps</option>
+                <option value="System Design">System Design</option>
+                <option value="Workplace & Career">Workplace &amp; Career</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="priorityInput">Priority</label>
+              <select id="priorityInput" name="priority">
+                <option value="High">High</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="statusInput">Status</label>
+              <select id="statusInput" name="status">
+                <option value="Not Started" selected>Not Started</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="targetDateInput">Target Date</label>
+              <input type="date" id="targetDateInput" name="targetDate" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="resourceUrlInput">Resource URL</label>
+            <input
+              type="url"
+              id="resourceUrlInput"
+              name="resourceUrl"
+              maxlength="500"
+              placeholder="https://neetcode.io/..."
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="notesInput">Actionable Notes</label>
+            <textarea
+              id="notesInput"
+              name="notes"
+              rows="4"
+              maxlength="2000"
+              placeholder="Key patterns, pitfalls, or interview talking points..."
+            ></textarea>
+          </div>
+
+          <label class="checkbox-row" for="needsRevisionInput">
+            <input type="checkbox" id="needsRevisionInput" name="needsRevision" />
+            <span>Flag for Revision Queue (Needs Revision)</span>
+          </label>
+
+          <p class="form-error hidden" id="formError" role="alert"></p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-block" id="submitTopicBtn">
+              Add Topic
+            </button>
+          </div>
+        </form>
+      </aside>
+
+      <!-- Topics Explorer & Filter Bar -->
+      <div class="topics-panel">
+        <div class="filter-bar" aria-label="Search and filter topics">
+          <div class="search-wrap">
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search topics by title or notes..."
+              aria-label="Search topics by title or notes"
+            />
+          </div>
+
+          <div class="filter-controls">
+            <select id="pillarFilter" aria-label="Filter by Pillar">
+              <option value="All">All Pillars</option>
+              <option value="DSA">DSA</option>
+              <option value="Core CS">Core CS</option>
+              <option value="Full-Stack & DevOps">Full-Stack &amp; DevOps</option>
+              <option value="System Design">System Design</option>
+              <option value="Workplace & Career">Workplace &amp; Career</option>
+            </select>
+
+            <select id="statusFilter" aria-label="Filter by Status">
+              <option value="All">All Statuses</option>
+              <option value="Not Started">Not Started</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+
+            <select id="priorityFilter" aria-label="Filter by Priority">
+              <option value="All">All Priorities</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+
+            <button
+              type="button"
+              class="btn btn-toggle"
+              id="revisionOnlyBtn"
+              aria-pressed="false"
+            >
+              Revision Queue Only
+            </button>
+
+            <button type="button" class="btn btn-ghost btn-sm hidden" id="clearFiltersBtn">
+              Clear Filters
+            </button>
+          </div>
+
+          <div class="results-meta">
+            <span id="resultsCount">Showing 0 of 0 topics</span>
+          </div>
+        </div>
+
+        <div class="topics-list" id="topicsList" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-card">
+      <h3 id="deleteModalTitle">Delete Topic</h3>
+      <p id="deleteModalMessage">Are you sure you want to delete this topic? This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelDeleteBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
